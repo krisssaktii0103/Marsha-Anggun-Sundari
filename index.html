@@ -98,7 +98,7 @@
       right: 16px;
       z-index: 50;
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
       gap: 10px;
       pointer-events: none;
@@ -371,20 +371,26 @@
       justify-content: center;
     }
 
-    /* Stage 3: Mini-Game Kucing */
+    /* Stage 3: Mini-Game Kucing Drag & Drop */
     .cat-arena {
       position: relative;
-      height: 195px;
+      height: 190px;
       margin: 8px 0 14px;
       border-radius: 20px;
       background: rgba(255, 255, 255, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.7);
+      border: 2px dashed rgba(184, 93, 111, 0.25);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
       user-select: none;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .cat-arena.drag-hover {
+      background: rgba(255, 240, 244, 0.85);
+      border-color: var(--accent);
+      transform: scale(1.02);
     }
 
     .cat-bubble {
@@ -403,7 +409,68 @@
     }
 
     .cat-happy {
-      transform: scale(1.12) rotate(-3deg);
+      transform: scale(1.14) rotate(-3deg);
+    }
+
+    .food-tray {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+      min-height: 78px;
+      padding: 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+
+    .food-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 58px;
+    }
+
+    .food-item {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: #ffffff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(184, 93, 111, 0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .food-item:active {
+      cursor: grabbing;
+    }
+
+    .food-item.dragging {
+      position: fixed;
+      z-index: 999;
+      transform: scale(1.22);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+      transition: none;
+    }
+
+    .food-emoji {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .food-name {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 3px;
     }
 
     /* Duo Character Display */
@@ -497,65 +564,15 @@
     .hidden {
       display: none !important;
     }
-
-    /* Modal Uji Coba Media (Hanya Background & Lagu) */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: rgba(18, 12, 15, 0.65);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 400px;
-      background: #fffdfb;
-      border-radius: 24px;
-      padding: 22px 20px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.35);
-    }
-
-    .upload-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px;
-      border: 1px solid #ece4e6;
-      border-radius: 14px;
-      margin-bottom: 10px;
-      font-size: 13.5px;
-      font-weight: 500;
-    }
-
-    .upload-row input[type="file"] {
-      max-width: 175px;
-      font-size: 12px;
-    }
   </style>
 </head>
 <body>
 
   <script>
-    // =========================================================================
-    // PENGATURAN MUDAH (CUMA PERLU ATUR BACKGROUND & LAGU DI SINI)
-    // =========================================================================
     const PENGATURAN = {
-      // 1. NAMA FILE BACKGROUND & LAGU (Taruh 1 folder dengan index.html di GitHub)
-      fotoBackground: "background.jpg",   // Foto pemandangan kamu
-      tingkatBlurBackground: "6px",       // Ubah ke "0px" jika tidak mau blur
-      fileLagu: "lagu.mp3",               // File lagu wave to earth - love.
-
-      // 2. TOMBOL UJI COBA DI POJOK KANAN ATAS
-      // Ubah jadi false sebelum link dikirim ke Marsha biar layar bersih
-      tampilkanTombolAtur: true,
-
-      // 3. TEKS & PESAN
+      fotoBackground: "background.jpg",
+      tingkatBlurBackground: "6px",
+      fileLagu: "lagu.mp3",
       namaDia: "Marsha Anggun Sundari",
       judulAkhir: "Would you be my partner for 151 episodes?",
       pesanAkhir: "Marsha Anggun Sundari, I will always love you. Terima kasih untuk segala sabar dan penerimaan maafmu, Dek. Makasih sudah menghadapi segalanya dengan baik. Abang bangga sekali dengan Adek, asli nggak bohong. Abang bakal berusaha untuk hubungan kita ini, demi kebahagiaan serta cerita-cerita selanjutnya. Adek kalau ada apa-apa cerita aja ya, Abang pasti selalu di sini. Love you always, Dek."
@@ -567,13 +584,12 @@
   <div id="bg-overlay"></div>
   <div id="petals-container"></div>
 
-  <!-- Top Bar -->
+  <!-- Top Bar (Hanya Tombol Lagu) -->
   <div class="top-bar">
     <button id="music-toggle" class="pill-btn" type="button">
       <span class="music-bars"><span></span><span></span><span></span></span>
       <span id="music-label">wave to earth - love.</span>
     </button>
-    <button id="open-settings-btn" class="pill-btn" type="button">Atur Background & Lagu</button>
   </div>
 
   <audio id="bg-audio" loop preload="auto"></audio>
@@ -615,13 +631,13 @@
       <button id="btn-flower-next" class="btn btn-primary hidden" type="button">Lanjut</button>
     </section>
 
-    <!-- STAGE 3: Mini-Game Kucing -->
+    <!-- STAGE 3: Mini-Game Kucing Drag & Drop Makanan -->
     <section id="stage-3" class="card hidden">
       <span class="step-badge">Bagian 03</span>
       <h2>Ada Kucing Lewat</h2>
-      <p class="subtitle">Kasih makan dulu biar dia senang sebelum kita lanjut.</p>
+      <p class="subtitle">Seret (drag) makanannya ke arah kucing biar dia kenyang.</p>
 
-      <div class="cat-arena" id="cat-tap-area">
+      <div class="cat-arena" id="cat-drop-zone">
         <div class="cat-bubble" id="cat-status">Meong... lapar (0/4)</div>
         <div class="cat-svg-wrap" id="cat-visual">
           <svg width="118" height="110" viewBox="0 0 120 110" fill="none">
@@ -641,7 +657,34 @@
         </div>
       </div>
 
-      <button id="btn-feed-cat" class="btn btn-primary" type="button">Kasih Ikan</button>
+      <div class="food-tray" id="food-tray">
+        <div class="food-slot">
+          <div class="food-item" data-food="ikan">
+            <span class="food-emoji">&#128031;</span>
+            <span class="food-name">Ikan</span>
+          </div>
+        </div>
+        <div class="food-slot">
+          <div class="food-item" data-food="ayam">
+            <span class="food-emoji">&#127831;</span>
+            <span class="food-name">Ayam</span>
+          </div>
+        </div>
+        <div class="food-slot">
+          <div class="food-item" data-food="susu">
+            <span class="food-emoji">&#129371;</span>
+            <span class="food-name">Susu</span>
+          </div>
+        </div>
+        <div class="food-slot">
+          <div class="food-item" data-food="udang">
+            <span class="food-emoji">&#127844;</span>
+            <span class="food-name">Udang</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-cat-next" class="btn btn-primary hidden" type="button">Lanjut</button>
     </section>
 
     <!-- STAGE 4: Ajakan Hal-Hal yang Belum Dilakukan -->
@@ -721,31 +764,7 @@
 
   </main>
 
-  <!-- Modal Atur Media Sementara (Hanya Background & Lagu) -->
-  <div id="settings-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <h2 style="margin-bottom: 6px;">Uji Coba Background & Lagu</h2>
-      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
-        Karakter sudah otomatis terpasang. Untuk permanen di GitHub, taruh file <b>background.jpg</b> dan <b>lagu.mp3</b> di folder yang sama dengan <b>index.html</b>.
-      </p>
-
-      <div class="upload-row">
-        <span>Foto Background</span>
-        <input type="file" accept="image/*" data-target="bg" />
-      </div>
-      <div class="upload-row">
-        <span>Lagu MP3</span>
-        <input type="file" accept="audio/*" data-target="audio" />
-      </div>
-
-      <button id="close-settings-btn" class="btn btn-primary" type="button" style="margin-top: 8px;">Selesai</button>
-    </div>
-  </div>
-
   <script>
-    // =========================================================================
-    // KARAKTER BAWAAN (COWOK BAJU HITAM + KACAMATA & CEWEK BAJU BIRU)
-    // =========================================================================
     const SVG_BOY = `
       <svg viewBox="0 0 120 170" width="102" height="145">
         <rect x="42" y="128" width="14" height="28" rx="4" fill="#231f20"/>
@@ -795,19 +814,10 @@
         ${SVG_GIRL}
       </div>`;
 
-    // =========================================================================
-    // INISIALISASI MEDIA & PENGATURAN
-    // =========================================================================
     const bgLayer = document.getElementById("bg-layer");
     const audioEl = document.getElementById("bg-audio");
     const musicBtn = document.getElementById("music-toggle");
-    const settingsBtn = document.getElementById("open-settings-btn");
 
-    if (!PENGATURAN.tampilkanTombolAtur) {
-      settingsBtn.classList.add("hidden");
-    }
-
-    // Pasang Karakter Bawaan
     const boyBox = document.getElementById("char-boy");
     const girlBox = document.getElementById("char-girl");
     boyBox.innerHTML = SVG_BOY;
@@ -815,13 +825,11 @@
     document.getElementById("duo-slot-1").innerHTML = SVG_DUO;
     document.getElementById("duo-slot-2").innerHTML = SVG_DUO;
 
-    // Terapkan Teks dari PENGATURAN
     document.getElementById("s1-title").textContent = `Halo, ${PENGATURAN.namaDia}`;
     document.getElementById("s5-question").textContent = `${PENGATURAN.namaDia}, apakah kamu bersedia?`;
     document.getElementById("s8-title").textContent = PENGATURAN.judulAkhir;
     document.getElementById("s8-letter").textContent = PENGATURAN.pesanAkhir;
 
-    // Terapkan Background + Blur
     bgLayer.style.filter = `blur(${PENGATURAN.tingkatBlurBackground})`;
     function applyBackground(url) {
       const testImg = new Image();
@@ -832,9 +840,6 @@
     }
     applyBackground(PENGATURAN.fotoBackground);
 
-    // =========================================================================
-    // AUDIO ENGINE (MP3 UTAMA + CADANGAN NADA LEMBUT + EFEK SUARA MEME & MEONG)
-    // =========================================================================
     let audioCtx = null;
     let isPlaying = false;
     let useSynthFallback = false;
@@ -859,10 +864,10 @@
       ensureAudioCtx();
       if (synthTimer) return;
       const chords = [
-        [174.61, 220.00, 261.63, 329.63], // Fmaj7
-        [164.81, 196.00, 246.94, 293.66], // Em7
-        [146.83, 174.61, 220.00, 261.63], // Dm7
-        [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+        [174.61, 220.00, 261.63, 329.63],
+        [164.81, 196.00, 246.94, 293.66],
+        [146.83, 174.61, 220.00, 261.63],
+        [130.81, 164.81, 196.00, 246.94]
       ];
       let step = 0;
       const playChord = () => {
@@ -921,7 +926,6 @@
 
     musicBtn.addEventListener("click", toggleMusic);
 
-    // Efek Suara Meong Lucu
     function playMeowSound() {
       ensureAudioCtx();
       const now = audioCtx.currentTime;
@@ -940,7 +944,6 @@
       osc.stop(now + 0.45);
     }
 
-    // Efek Suara Meme untuk Tombol Tidak Bersedia
     function playMemeSound(index) {
       ensureAudioCtx();
       const now = audioCtx.currentTime;
@@ -980,17 +983,12 @@
       osc.stop(now + 0.5);
     }
 
-    // =========================================================================
-    // NAVIGASI ANTAR TAHAP
-    // =========================================================================
     function showStage(num) {
       document.querySelectorAll("main > section").forEach((sec) => sec.classList.add("hidden"));
       document.getElementById(`stage-${num}`).classList.remove("hidden");
     }
 
-    // =========================================================================
-    // STAGE 1: TAP-TAP MENDEKAT SAMPAI BERSATU
-    // =========================================================================
+    // STAGE 1: Tap-tap mendekat
     let walkCount = 0;
     const maxWalk = 6;
     const btnWalk = document.getElementById("btn-walk");
@@ -1029,9 +1027,7 @@
       }
     });
 
-    // =========================================================================
-    // STAGE 2: MINI-GAME BUNGA (HANYA EMOJI BUNGA)
-    // =========================================================================
+    // STAGE 2: Mini-Game Bunga
     let flowerStep = 0;
     const flowerStages = [
       { icon: "&#127793;", text: "Baru tumbuh tunas kecil, sentuh lagi bunganya." },
@@ -1059,46 +1055,112 @@
 
     btnFlowerNext.addEventListener("click", () => showStage(3));
 
-    // =========================================================================
-    // STAGE 3: MINI-GAME KUCING
-    // =========================================================================
+    // STAGE 3: Mini-Game Kucing Drag & Drop Makanan
     let catFeeds = 0;
     const maxCatFeeds = 4;
+    const catDropZone = document.getElementById("cat-drop-zone");
     const catStatus = document.getElementById("cat-status");
     const catVisual = document.getElementById("cat-visual");
-    const btnFeedCat = document.getElementById("btn-feed-cat");
+    const btnCatNext = document.getElementById("btn-cat-next");
 
-    function handleFeedCat() {
+    function feedCatSuccess(foodEl) {
       playMeowSound();
+      foodEl.remove();
+      catFeeds++;
+
       catVisual.classList.remove("cat-happy");
       void catVisual.offsetWidth;
       catVisual.classList.add("cat-happy");
 
+      const foodType = foodEl.dataset.food;
+      const reactions = {
+        ikan: "Nyam! Ikannya enak banget",
+        ayam: "Meong! Ayamnya mantap",
+        susu: "Slurp! Susunya segar",
+        udang: "Meong! Udangnya favorit"
+      };
+
       if (catFeeds < maxCatFeeds) {
-        catFeeds++;
-        if (catFeeds < maxCatFeeds) {
-          catStatus.textContent = `Meong, enak! (${catFeeds}/${maxCatFeeds})`;
-          btnFeedCat.textContent = `Kasih Makan Lagi (${catFeeds}/${maxCatFeeds})`;
-        } else {
-          catStatus.textContent = "Kucingnya sudah kenyang dan senang.";
-          btnFeedCat.textContent = "Lanjut";
-        }
+        catStatus.textContent = `${reactions[foodType]} (${catFeeds}/${maxCatFeeds})`;
       } else {
-        showStage(4);
+        catStatus.textContent = "Kucingnya sudah kenyang dan senang!";
+        btnCatNext.classList.remove("hidden");
       }
     }
 
-    btnFeedCat.addEventListener("click", handleFeedCat);
-    document.getElementById("cat-tap-area").addEventListener("click", handleFeedCat);
+    document.querySelectorAll(".food-item").forEach((item) => {
+      let isDragging = false;
+      let offsetX = 0;
+      let offsetY = 0;
 
-    // =========================================================================
-    // STAGE 4: AJAKAN HAL YANG BELUM DILAKUKAN
-    // =========================================================================
+      function onPointerDown(e) {
+        e.preventDefault();
+        isDragging = true;
+        const rect = item.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+
+        item.style.width = `${rect.width}px`;
+        item.style.height = `${rect.height}px`;
+        item.style.left = `${rect.left}px`;
+        item.style.top = `${rect.top}px`;
+        item.classList.add("dragging");
+
+        item.setPointerCapture(e.pointerId);
+      }
+
+      function onPointerMove(e) {
+        if (!isDragging) return;
+        const x = e.clientX - offsetX;
+        const y = e.clientY - offsetY;
+        item.style.left = `${x}px`;
+        item.style.top = `${y}px`;
+
+        const catRect = catDropZone.getBoundingClientRect();
+        const isOver =
+          e.clientX >= catRect.left &&
+          e.clientX <= catRect.right &&
+          e.clientY >= catRect.top &&
+          e.clientY <= catRect.bottom;
+
+        catDropZone.classList.toggle("drag-hover", isOver);
+      }
+
+      function onPointerUp(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        catDropZone.classList.remove("drag-hover");
+
+        const catRect = catDropZone.getBoundingClientRect();
+        const droppedOnCat =
+          e.clientX >= catRect.left &&
+          e.clientX <= catRect.right &&
+          e.clientY >= catRect.top &&
+          e.clientY <= catRect.bottom;
+
+        if (droppedOnCat) {
+          feedCatSuccess(item);
+        } else {
+          item.classList.remove("dragging");
+          item.style.left = "";
+          item.style.top = "";
+          item.style.width = "";
+          item.style.height = "";
+        }
+      }
+
+      item.addEventListener("pointerdown", onPointerDown);
+      item.addEventListener("pointermove", onPointerMove);
+      item.addEventListener("pointerup", onPointerUp);
+      item.addEventListener("pointercancel", onPointerUp);
+    });
+
+    btnCatNext.addEventListener("click", () => showStage(4));
+
+    // STAGE 4
     document.getElementById("btn-s4-next").addEventListener("click", () => showStage(5));
 
-    // =========================================================================
-    // STAGE 5: TOMBOL TIDAK BERSEDIA MENGHINDAR + SUARA MEME
-    // =========================================================================
+    // STAGE 5: Tombol Tidak Bersedia Menghindar
     const btnNo = document.getElementById("btn-no");
     const btnYes = document.getElementById("btn-yes");
     const memeToast = document.getElementById("meme-toast");
@@ -1133,9 +1195,7 @@
 
     btnYes.addEventListener("click", () => showStage(6));
 
-    // =========================================================================
     // STAGE 6, 7, 8
-    // =========================================================================
     document.getElementById("btn-s6-next").addEventListener("click", () => showStage(7));
     document.getElementById("btn-s7-next").addEventListener("click", () => {
       showStage(8);
@@ -1154,32 +1214,6 @@
         container.appendChild(p);
       }
     }
-
-    // =========================================================================
-    // MODAL UJI COBA GANTI BACKGROUND & LAGU LOKAL
-    // =========================================================================
-    const modal = document.getElementById("settings-modal");
-    settingsBtn.addEventListener("click", () => modal.classList.remove("hidden"));
-    document.getElementById("close-settings-btn").addEventListener("click", () => modal.classList.add("hidden"));
-
-    modal.querySelectorAll('input[type="file"]').forEach((input) => {
-      input.addEventListener("change", (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        const target = e.target.dataset.target;
-
-        if (target === "bg") {
-          bgLayer.style.backgroundImage = `url('${url}')`;
-        } else if (target === "audio") {
-          useSynthFallback = false;
-          stopSynthPad();
-          audioEl.src = url;
-          isPlaying = false;
-          startMusic();
-        }
-      });
-    });
   </script>
 </body>
 </html>
